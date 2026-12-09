@@ -5,4 +5,4 @@ inline: true
 related_posts: false
 ---
 
-Launched this blog. First post: [an interactive look at entropy minimisation for test-time adaptation](/blog/2026/tta-entropy-interactive/) 🎉
+Launched this blog. 🎉

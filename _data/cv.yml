@@ -11,7 +11,7 @@ cv:
   sections:
     Research Interests:
       - bullet: Test-time and continual adaptation, domain generalisation, and federated learning for vision models operating under deployment constraints.
-      - bullet: My research questions come from failures I observed in deployed systems. I am interested in what breaks when a model must keep working after it ships, and in whether the quantities we report are capable of registering that failure.
+      - bullet: I am interested in what breaks when a model must keep working after it ships, and in whether the quantities we report are capable of registering that failure.
 
     Education:
       - institution: Gachon University
