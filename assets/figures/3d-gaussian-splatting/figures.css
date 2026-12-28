@@ -1,0 +1,1131 @@
+/* "3D Gaussian Splatting의 개념과 이해" 글의 Figure 1~10이 함께 쓰는 스타일입니다. */
+
+.gs-fig {
+  margin: 1.5rem 0 2rem;
+  color: var(--global-text-color, #222);
+}
+
+.gs-fig figcaption {
+  color: var(--global-text-color, #222);
+  opacity: 0.7;
+}
+
+.gs-fig svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--global-text-color, #222);
+}
+
+.gs-fig svg text {
+  fill: currentColor;
+  font-size: 15px;
+  font-family: inherit;
+}
+
+.gs-fig .gs-drag {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.gs-fig .gs-drag:active {
+  cursor: grabbing;
+}
+
+.gs-fig .gs-drag:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.gs-fig .gs-drag:focus-visible {
+  outline: 2px solid var(--global-theme-color, #355876);
+  outline-offset: 2px;
+}
+
+.gs-fig .gs-splat stop {
+  stop-color: var(--global-theme-color, #355876);
+}
+
+.gs-fig .gs-world {
+  stroke: var(--axis);
+  stroke-width: 1.75;
+}
+
+.gs-fig .gs-world.negative {
+  stroke-width: 1.25;
+  opacity: 0.35;
+}
+
+.gs-fig .gs-sigma {
+  fill: none;
+  stroke: var(--global-theme-color, #355876);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.gs-fig svg .gs-sigma-label {
+  fill: var(--global-theme-color, #355876);
+  font-weight: 600;
+  stroke: var(--global-bg-color, #fff);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.gs-fig .gs-wire {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  opacity: 0.45;
+}
+
+.gs-fig .gs-wire.back {
+  opacity: 0.25;
+  stroke-dasharray: 3 4;
+}
+
+/* 축 색: a0은 x와 s₁, a1은 y와 s₂, a2는 z와 s₃. Figure 3의 "실제"와 Figure 6의 "실제 투영"도 a0의 주황을 씁니다. */
+
+.gs-fig .a0,
+.gs-fig [class^="gs-real"] {
+  --axis: #f04a00;
+}
+
+.gs-fig .a1 {
+  --axis: #00935f;
+}
+
+.gs-fig .a2 {
+  --axis: #a626d9;
+}
+
+.gs-fig .a3 {
+  --axis: #1f6fd6;
+}
+
+html[data-theme="dark"] .gs-fig .a0,
+html[data-theme="dark"] .gs-fig [class^="gs-real"] {
+  --axis: #ff7a33;
+}
+
+html[data-theme="dark"] .gs-fig .a1 {
+  --axis: #1fe0a0;
+}
+
+html[data-theme="dark"] .gs-fig .a2 {
+  --axis: #d98cff;
+}
+
+html[data-theme="dark"] .gs-fig .a3 {
+  --axis: #7db4ff;
+}
+
+.gs-fig .gs-axis {
+  stroke: var(--axis);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+
+/* 남색 위에서도 축이 보이도록 배경색으로 두르는 테두리 */
+.gs-fig .gs-axis-casing {
+  stroke: var(--global-bg-color, #fff);
+  stroke-width: 8.5;
+  stroke-linecap: round;
+}
+
+.gs-fig .gs-axis-tip {
+  fill: var(--axis);
+  stroke: var(--global-bg-color, #fff);
+  stroke-width: 2;
+}
+
+.gs-fig svg .gs-axis-label {
+  fill: var(--axis);
+  font-weight: 600;
+  stroke: var(--global-bg-color, #fff);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.gs-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.gs-presets button {
+  border: 1px solid var(--global-theme-color, #355876);
+  color: var(--global-theme-color, #355876);
+  background: transparent;
+  border-radius: 4px;
+  padding: 0.2rem 0.7rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.gs-presets button[aria-pressed="true"],
+.gs-presets button:hover {
+  background: var(--global-theme-color, #355876);
+  color: var(--global-bg-color, #fff);
+}
+
+.gs-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.75rem 2rem;
+  margin: 0.5rem 0 0.75rem;
+  font-size: 0.9rem;
+}
+
+.gs-controls fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.gs-controls legend {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+  padding: 0;
+}
+
+.gs-controls label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  line-height: 1.9;
+}
+
+.gs-controls label span {
+  flex: 0 0 2.4em;
+}
+
+.gs-controls label[class] span {
+  color: var(--axis);
+  font-weight: 600;
+}
+
+.gs-controls input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  accent-color: var(--axis, var(--global-theme-color, #355876));
+}
+
+.gs-controls output {
+  flex: 0 0 3em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-controls-wide label span {
+  flex-basis: 4.6em;
+}
+
+/* 두 그림을 나란히 놓는 공통 배치 */
+.gs-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.gs-panels + figcaption {
+  margin-top: 0.75rem;
+}
+
+.gs-panel-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.gs-fig .gs-body-fill stop {
+  stop-color: var(--global-text-color, #222);
+}
+
+.gs-fig .gs-body {
+  stroke: currentColor;
+  stroke-width: 1.2;
+  opacity: 0.55;
+  cursor: grab;
+  touch-action: none;
+}
+
+.gs-fig .gs-body:active {
+  cursor: grabbing;
+}
+
+.gs-fig svg .gs-guide {
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-dasharray: 1 4;
+  opacity: 0.5;
+}
+
+.gs-fig svg .gs-note {
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.gs-fig svg .gs-center-ray {
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.45;
+}
+
+.gs-fig .gs-screen {
+  fill: none;
+  stroke: currentColor;
+  opacity: 0.25;
+}
+
+.gs-fig .gs-center {
+  fill: currentColor;
+}
+
+.gs-fig svg .gs-real {
+  fill: none;
+  stroke: var(--axis);
+  stroke-width: 2.75;
+}
+
+.gs-fig svg .gs-approx {
+  fill: none;
+  stroke: var(--global-theme-color, #355876);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.gs-fig svg .gs-real-dot,
+.gs-fig svg .gs-approx-dot {
+  stroke: var(--global-bg-color, #fff);
+  stroke-width: 1.5;
+  fill: var(--axis);
+}
+
+.gs-fig svg .gs-approx-dot {
+  fill: var(--global-theme-color, #355876);
+}
+
+/* 광선과 점이 Gaussian을 덮어도 끌 수 있게 합니다. */
+.gs-fig [data-layer="rays"] {
+  pointer-events: none;
+}
+
+.gs-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.gs-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 1.8em;
+  margin-right: 0.5em;
+  vertical-align: middle;
+  border-top: 3px solid var(--axis);
+}
+
+.gs-legend .gs-approx::before {
+  border-top: 2px dashed var(--global-theme-color, #355876);
+}
+
+.gs-readout {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.15rem 0.9rem;
+  margin: 0.6rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.gs-readout dt {
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+.gs-readout .gs-readout-head {
+  grid-column: 1 / -1;
+  margin-top: 0.3rem;
+}
+
+.gs-readout dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Figure 5 */
+.gs-fig .gs-broken path {
+  fill: var(--axis);
+  fill-opacity: 0.18;
+  stroke: var(--axis);
+  stroke-width: 1.5;
+}
+
+.gs-fig svg .gs-broken text {
+  fill: var(--axis);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gs-matrix {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.gs-matrix > div {
+  display: grid;
+  grid-template-columns: repeat(2, 2.6em);
+  column-gap: 0.6em;
+  padding: 0.1rem 0.6rem 0.1rem 0.3rem;
+  border: solid currentColor;
+  border-width: 0 1.5px;
+  border-radius: 6px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.is-broken .gs-readout dd {
+  color: var(--axis);
+}
+
+.is-broken .gs-controls input[type="range"] {
+  accent-color: var(--global-theme-color, #355876);
+}
+
+.gs-tally {
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Figure 7 */
+.gs-fig .gs-pick {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.gs-fig .gs-pick:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.gs-fig .gs-pick:focus-visible {
+  outline: 2px solid var(--global-theme-color, #355876);
+  outline-offset: 2px;
+}
+
+.gs-fig .gs-pixel {
+  cursor: grab;
+  touch-action: none;
+}
+
+.gs-fig .gs-pixel circle {
+  fill: transparent;
+}
+
+.gs-fig .gs-pixel rect {
+  stroke: #fff;
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 1.5px #000);
+}
+
+.gs-fig svg .gs-band {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gs-compare {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  margin: 0.75rem 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.gs-compare > div {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.gs-compare i {
+  flex: 0 0 3.2rem;
+  height: 2.6rem;
+  border: 1px solid var(--global-divider-color, rgba(0, 0, 0, 0.1));
+  border-radius: 4px;
+}
+
+.gs-table {
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.gs-row {
+  display: grid;
+  grid-template-columns: 1em 2.4em minmax(0, 1fr) 2.6em 2.6em 2.6em 2em;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 2.1rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-row b {
+  color: var(--axis, inherit);
+  text-align: left;
+}
+
+.gs-row input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--axis, var(--global-theme-color, #355876));
+}
+
+.gs-row-head {
+  min-height: 0;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.gs-row-head span:nth-child(3) {
+  text-align: left;
+}
+
+.gs-row-foot {
+  border-top: 1px solid var(--global-divider-color, rgba(0, 0, 0, 0.1));
+}
+
+.gs-row button {
+  height: 1.6rem;
+  min-height: 0;
+  padding: 0;
+  line-height: 1;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  color: inherit;
+  background: transparent;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.gs-row button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+/* Figure 3 */
+.gs-panel-note {
+  font-size: 0.85rem;
+  text-align: center;
+  opacity: 0.75;
+}
+
+.gs-fig .gs-camera {
+  cursor: grab;
+  touch-action: none;
+}
+
+.gs-fig .gs-camera circle {
+  fill: transparent;
+}
+
+.gs-fig .gs-camera path {
+  fill: currentColor;
+}
+
+/* Figure 4: 데이터는 그림으로, 연산은 파스텔색 블록으로 나타냅니다. */
+.gs-pipeline {
+  --panel: #f4f6f9;
+  --muted: #5f6b7a;
+  --flow: #8793a3;
+  --grad: #c2410c;
+  --grad-line: #ec6a2c;
+}
+
+html[data-theme="dark"] .gs-pipeline {
+  --panel: #26292e;
+  --muted: #a3aebb;
+  --flow: #8793a3;
+  --grad: #ff9a62;
+  --grad-line: #ff9a62;
+}
+
+.gs-op-colmap {
+  --op: #e9e3fb;
+  --op-ink: #5b43a8;
+}
+
+.gs-op-raster {
+  --op: #dce8fd;
+  --op-ink: #1f5fbf;
+}
+
+.gs-op-loss {
+  --op: #fde6d8;
+  --op-ink: #a84814;
+}
+
+.gs-op-densify {
+  --op: #dbf1e3;
+  --op-ink: #1b7043;
+}
+
+html[data-theme="dark"] .gs-op-colmap {
+  --op: #3a3160;
+  --op-ink: #cfc3ff;
+}
+
+html[data-theme="dark"] .gs-op-raster {
+  --op: #1e3a66;
+  --op-ink: #a9cbff;
+}
+
+html[data-theme="dark"] .gs-op-loss {
+  --op: #5a3320;
+  --op-ink: #ffc9a6;
+}
+
+html[data-theme="dark"] .gs-op-densify {
+  --op: #1e4a33;
+  --op-ink: #a5e6c0;
+}
+
+.gs-fig .gs-pipeline {
+  margin-bottom: 1rem;
+}
+
+.gs-fig .gs-narrow {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .gs-fig .gs-wide {
+    display: none;
+  }
+
+  .gs-fig .gs-narrow {
+    display: block;
+  }
+}
+
+.gs-stage-panel {
+  fill: var(--panel);
+}
+
+.gs-stage-panel.gs-group {
+  fill: var(--global-bg-color, #fff);
+}
+
+.gs-op rect {
+  fill: var(--op);
+}
+
+.gs-fig svg .gs-op text {
+  fill: var(--op-ink);
+}
+
+.gs-fig svg .gs-op-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.gs-fig svg .gs-op-note {
+  font-size: 11.5px;
+}
+
+.gs-fig svg .gs-data-title {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.gs-photo {
+  filter: drop-shadow(0 1px 2px rgba(20, 40, 70, 0.28));
+}
+
+.gs-fig svg .gs-stage {
+  fill: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.gs-fig .gs-pipeline .gs-note {
+  fill: var(--muted);
+  font-size: 12px;
+  opacity: 1;
+}
+
+.gs-flow {
+  fill: none;
+  stroke: var(--flow);
+  stroke-width: 1.5;
+}
+
+.gs-flow.gs-grad {
+  stroke: var(--grad-line);
+}
+
+.gs-flow.gs-periodic {
+  stroke: #3f9a68;
+  stroke-dasharray: 4 4;
+}
+
+.gs-head {
+  fill: var(--flow);
+}
+
+.gs-head.gs-grad {
+  fill: var(--grad-line);
+}
+
+.gs-head.gs-periodic {
+  fill: #3f9a68;
+}
+
+.gs-fig svg text.gs-grad {
+  fill: var(--grad);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Figure 8 */
+.gs-tile {
+  fill: transparent;
+  stroke: currentColor;
+  stroke-opacity: 0.3;
+}
+
+.gs-tile.is-chosen {
+  fill: var(--global-theme-color, #355876);
+  fill-opacity: 0.12;
+}
+
+.gs-tile-pixels {
+  stroke: currentColor;
+  stroke-width: 0.5;
+  opacity: 0.2;
+}
+
+.gs-tile-chosen {
+  fill: none;
+  stroke: var(--global-theme-color, #355876);
+  stroke-width: 3;
+}
+
+.gs-tile-splat {
+  stroke: var(--axis);
+  stroke-width: 1.25;
+}
+
+.gs-tile-box {
+  fill: none;
+  stroke: var(--axis);
+  stroke-dasharray: 4 3;
+}
+
+[data-layer="splats"] .gs-tile-splat,
+[data-layer="splats"] .gs-tile-box {
+  pointer-events: none;
+}
+
+.gs-handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.gs-handle:active {
+  cursor: grabbing;
+}
+
+.gs-handle:focus {
+  outline: none;
+}
+
+.gs-handle circle {
+  fill: var(--global-bg-color, #fff);
+  stroke: var(--axis);
+  stroke-width: 1.5;
+}
+
+.gs-handle:focus-visible circle {
+  stroke-width: 4;
+}
+
+.gs-handle .gs-handle-area,
+.gs-handle:focus-visible .gs-handle-area {
+  fill: transparent;
+  stroke: none;
+}
+
+.gs-fig svg .gs-handle text {
+  fill: var(--axis);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.gs-row-tiles {
+  grid-template-columns: 2.2em minmax(0, 1fr) 2.4em 4.6em;
+}
+
+.gs-row-tiles.gs-row-head span:nth-child(2) {
+  text-align: left;
+}
+
+.gs-keys-title {
+  margin-top: 0.75rem;
+}
+
+.gs-keys-title span {
+  margin-left: 0.4rem;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+.gs-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.4rem;
+  min-height: 6.6rem;
+}
+
+.gs-keys + .gs-readout {
+  margin-bottom: 0.75rem;
+}
+
+.gs-key {
+  width: 3.4rem;
+  height: 3rem;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px solid var(--axis);
+  border-radius: 6px;
+  color: var(--global-text-color, #222);
+  background: var(--global-bg-color, #fff);
+  font-size: 0.8rem;
+  line-height: 1.4rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.gs-key.is-chosen {
+  box-shadow: 0 0 0 2px var(--global-theme-color, #355876);
+}
+
+.gs-key span {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  border-bottom: 1px solid var(--axis);
+}
+
+.gs-key i {
+  font-style: normal;
+}
+
+.gs-key i:first-child {
+  font-weight: 700;
+  border-right: 1px solid var(--axis);
+}
+
+.gs-key b {
+  display: block;
+  color: var(--axis);
+}
+
+.gs-key.is-chosen b {
+  color: var(--global-bg-color, #fff);
+  background: var(--axis);
+}
+
+/* Figure 9 */
+.gs-controls-step label span {
+  flex-basis: 2em;
+}
+
+.gs-controls-step output {
+  flex-basis: 6.6em;
+}
+
+.gs-fig svg .gs-value {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-fig .gs-now {
+  fill: var(--global-theme-color, #355876);
+  opacity: 0.1;
+}
+
+.gs-fig .gs-stored {
+  fill: var(--global-theme-color, #355876);
+}
+
+.gs-fig .gs-passing {
+  fill: none;
+  stroke: var(--global-theme-color, #355876);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.gs-fig .gs-empty {
+  fill: none;
+  stroke: currentColor;
+  opacity: 0.15;
+}
+
+.gs-fig rect.gs-lost {
+  fill: none;
+  stroke: var(--axis);
+  stroke-width: 1.5;
+}
+
+.gs-fig svg .gs-stored-text {
+  fill: var(--global-bg-color, #fff);
+  font-weight: 600;
+}
+
+.gs-fig svg .gs-on-color {
+  fill: #fff;
+  font-weight: 600;
+}
+
+.gs-fig svg text.gs-lost,
+.gs-fig svg .gs-lost-text {
+  fill: var(--axis);
+  font-weight: 600;
+}
+
+.gs-fig .gs-zero {
+  stroke: currentColor;
+  opacity: 0.45;
+}
+
+.gs-fig .gs-channel-r {
+  fill: #e5484d;
+}
+
+.gs-fig .gs-channel-g {
+  fill: #30a46c;
+}
+
+.gs-fig .gs-channel-b {
+  fill: #3e7bfa;
+}
+
+.gs-step {
+  min-height: 3.2em;
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-cells {
+  margin-bottom: 0.75rem;
+}
+
+.gs-cells span::before {
+  width: 1.5em;
+  height: 1em;
+  border: 1.5px dashed var(--global-theme-color, #355876);
+  border-radius: 3px;
+}
+
+.gs-cells .gs-stored::before {
+  border-style: solid;
+  background: var(--global-theme-color, #355876);
+}
+
+.gs-memory {
+  margin: 1rem 0;
+}
+
+.gs-bar {
+  display: grid;
+  grid-template-columns: 4.6em 1fr 4.6em;
+  gap: 0.6rem;
+  align-items: center;
+  font-size: 0.9rem;
+  line-height: 1.9;
+}
+
+.gs-bar i {
+  height: 0.9rem;
+  width: max(2px, calc(100% * var(--share)));
+  border-radius: 2px;
+  background: var(--global-theme-color, #355876);
+}
+
+.gs-bar b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Figure 10 */
+.gs-train {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--global-divider-color, rgba(0, 0, 0, 0.1));
+  border-radius: 4px;
+}
+
+.gs-fig .gs-train canvas,
+.gs-fig .gs-train svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.gs-train ellipse,
+.gs-train path {
+  fill: none;
+  stroke: currentColor;
+  vector-effect: non-scaling-stroke;
+}
+
+.gs-train .gs-train-target {
+  stroke-width: 1.25;
+  stroke-dasharray: 4 3;
+  opacity: 0.6;
+}
+
+.gs-train .gs-train-g {
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.gs-train .a1,
+.gs-train .a2 {
+  stroke: var(--axis);
+  stroke-width: 2;
+}
+
+.gs-train .gs-parent {
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.gs-fig .gs-prune,
+.gs-fig .gs-broken,
+.gs-fig [class^="gs-lost"],
+.gs-fig .gs-value.gs-lost,
+.gs-fig .gs-value.gs-lost-text,
+.gs-fig .is-broken {
+  --axis: #d3222a;
+}
+
+html[data-theme="dark"] .gs-fig .gs-prune,
+html[data-theme="dark"] .gs-fig .gs-broken,
+html[data-theme="dark"] .gs-fig [class^="gs-lost"],
+html[data-theme="dark"] .gs-fig .gs-value.gs-lost,
+html[data-theme="dark"] .gs-fig .gs-value.gs-lost-text,
+html[data-theme="dark"] .gs-fig .is-broken {
+  --axis: #ff7b7b;
+}
+
+.gs-train .gs-prune {
+  stroke: var(--axis);
+  stroke-width: 2.5;
+  stroke-dasharray: 2 2;
+}
+
+.gs-train-note {
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-legend-events {
+  margin: 0.6rem 0 0.9rem;
+}
+
+.gs-legend-events b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-train-tick {
+  stroke: currentColor;
+  opacity: 0.6;
+}
+
+.gs-train-controls {
+  display: block;
+  margin-top: 0;
+}
+
+.gs-train-controls p {
+  margin: 0 0 0.6rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  opacity: 0.75;
+}
+
+/* Figure 1 */
+.gs-capture {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--global-divider-color, rgba(0, 0, 0, 0.1));
+  border-radius: 4px;
+}
+
+@media (max-width: 600px) {
+  .gs-capture {
+    aspect-ratio: 1;
+  }
+}
+
+.gs-fig .gs-capture > img,
+.gs-fig .gs-capture > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: cover;
+}
+
+.gs-fig .gs-capture > [hidden] {
+  display: none;
+}
+
+.gs-capture-load {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  max-width: calc(100% - 2rem);
+  padding: 0.45rem 1.1rem;
+  border: 0;
+  border-radius: 4px;
+  color: var(--global-bg-color, #fff);
+  background: var(--global-theme-color, #355876);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.gs-capture-load:disabled {
+  cursor: default;
+}
+
+.gs-presets button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
